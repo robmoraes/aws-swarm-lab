@@ -1,0 +1,24 @@
+aws_profile = "personal"
+
+# Replace with your fixed public IP in CIDR notation before enabling SSH.
+operator_cidr_blocks = ["203.0.113.10/32"]
+
+# Use one of these SSH options:
+# existing_key_name = "my-existing-ec2-key"
+# ssh_public_key    = "ssh-ed25519 AAAA..."
+
+# DNS will be configured manually after the ALB exists.
+create_route53_records = false
+
+# Root domain alias is opt-in to avoid conflicting with existing records.
+create_root_domain_record = false
+
+# Optional: set this if you prefer not to lookup the issued wildcard certificate.
+# certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/..."
+
+# Recommended after the first successful plan to prevent AMI drift from replacing EC2 nodes.
+# ubuntu_ami_id = "ami-0123456789abcdef0"
+
+# Optional: let this stack create only an ingress rule on an external/manual RDS SG.
+# rds_security_group_id = "sg-0123456789abcdef0"
+# rds_port              = 5432

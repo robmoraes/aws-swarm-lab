@@ -1,0 +1,41 @@
+---
+ansible_user: ubuntu
+ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/carlos-swarm"
+ansible_become: true
+
+admin_user: ubuntu
+
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+docker_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-compose-v2
+  - docker-doc
+  - podman-docker
+  - containerd
+  - runc
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+efs_mount_enabled: true
+efs_mount_path: /mnt/efs
+efs_mount_options: "nfsvers=4.1,_netdev,nofail,noresvport"
+
+traefik_image: "traefik:v3.7.1"
+traefik_network_name: traefik-public
+traefik_stack_name: traefik
+traefik_stack_directory: /opt/carlos-swarm/stacks
+
+demo_enabled: false
+demo_host: "hello.carlosmoraesrodrigues.dev.br"
+demo_image: "nginx:1.27-alpine"
+demo_stack_name: hello

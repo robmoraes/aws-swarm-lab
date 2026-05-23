@@ -1,0 +1,120 @@
+---
+- name: Initialize Docker Swarm leader
+  hosts: managers[0]
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read current Swarm state on initial manager
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+          - --format
+          - "{% raw %}{{.Swarm.LocalNodeState}}{% endraw %}"
+      register: first_manager_swarm_state
+      changed_when: false
+
+    - name: Initialize Swarm on first manager
+      ansible.builtin.command:
+        argv:
+          - docker
+          - swarm
+          - init
+          - --advertise-addr
+          - "{{ private_ip }}"
+          - --listen-addr
+          - "{{ private_ip }}:2377"
+      when: first_manager_swarm_state.stdout != "active"
+
+    - name: Read manager join token
+      ansible.builtin.command:
+        argv:
+          - docker
+          - swarm
+          - join-token
+          - -q
+          - manager
+      register: manager_join_token_command
+      changed_when: false
+      no_log: true
+
+    - name: Read worker join token
+      ansible.builtin.command:
+        argv:
+          - docker
+          - swarm
+          - join-token
+          - -q
+          - worker
+      register: worker_join_token_command
+      changed_when: false
+      no_log: true
+
+    - name: Keep join data in memory for subsequent plays
+      ansible.builtin.set_fact:
+        swarm_manager_private_ip: "{{ private_ip }}"
+        manager_join_token: "{{ manager_join_token_command.stdout }}"
+        worker_join_token: "{{ worker_join_token_command.stdout }}"
+      no_log: true
+
+- name: Join additional Swarm managers
+  hosts: managers[1:]
+  become: true
+  gather_facts: false
+  vars:
+    swarm_seed: "{{ groups['managers'][0] }}"
+  tasks:
+    - name: Read current Swarm state on manager
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+          - --format
+          - "{% raw %}{{.Swarm.LocalNodeState}}{% endraw %}"
+      register: manager_swarm_state
+      changed_when: false
+
+    - name: Join manager to Swarm
+      ansible.builtin.command:
+        argv:
+          - docker
+          - swarm
+          - join
+          - --advertise-addr
+          - "{{ private_ip }}"
+          - --token
+          - "{{ hostvars[swarm_seed].manager_join_token }}"
+          - "{{ hostvars[swarm_seed].swarm_manager_private_ip }}:2377"
+      when: manager_swarm_state.stdout != "active"
+      no_log: true
+
+- name: Join Swarm workers
+  hosts: workers
+  become: true
+  gather_facts: false
+  vars:
+    swarm_seed: "{{ groups['managers'][0] }}"
+  tasks:
+    - name: Read current Swarm state on worker
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+          - --format
+          - "{% raw %}{{.Swarm.LocalNodeState}}{% endraw %}"
+      register: worker_swarm_state
+      changed_when: false
+
+    - name: Join worker to Swarm
+      ansible.builtin.command:
+        argv:
+          - docker
+          - swarm
+          - join
+          - --advertise-addr
+          - "{{ private_ip }}"
+          - --token
+          - "{{ hostvars[swarm_seed].worker_join_token }}"
+          - "{{ hostvars[swarm_seed].swarm_manager_private_ip }}:2377"
+      when: worker_swarm_state.stdout != "active"
+      no_log: true

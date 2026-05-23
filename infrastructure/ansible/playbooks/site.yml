@@ -1,0 +1,12 @@
+---
+- name: Prepare Docker Swarm nodes
+  hosts: swarm
+  become: true
+  gather_facts: true
+  roles:
+    - common
+    - docker
+    - efs_client
+
+- import_playbook: swarm.yml
+- import_playbook: traefik.yml

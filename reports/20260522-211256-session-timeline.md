@@ -1,0 +1,74 @@
+# Timeline da Sessao
+
+Data/hora: 2026-05-22 21:12:56 America/Sao_Paulo
+
+- Leitura do `README.md` e dos documentos em `docs/`.
+- Confirmacao do escopo: cluster Docker Swarm na AWS com 3 managers e 2 workers.
+- Confirmacao da regra operacional: `terraform apply` nunca sera executado automaticamente.
+- Planejamento da infraestrutura Terraform na pasta `terraform/`.
+- Criacao dos arquivos Terraform para VPC, subnets, rotas, security groups, EC2, ALB, EFS, DNS opcional e outputs.
+- Decisao de manter Terraform state local neste primeiro momento.
+- Confirmacao de que o ACM ja existe manualmente e deve ser apenas consumido pelo Terraform.
+- Discussao sobre DNS, ALB e dominio.
+- Decisao de configurar DNS manualmente depois que o ALB existir.
+- Alteracao do Terraform para deixar `create_route53_records = false` por padrao.
+- Atualizacao do Terraform local de `v1.6.0` para `v1.15.4`.
+- Execucao de `terraform init -backend=false` com sucesso.
+- Consulta da conta AWS usando `aws --profile personal`.
+- Descoberta do ARN do certificado ACM emitido em `us-east-1`.
+- Verificacao de que nao havia EC2 key pair existente em `us-east-1`.
+- Configuracao inicial de uma chave publica local para o Terraform criar a key pair.
+- Consulta do IP publico atual para liberar SSH apenas ao operador.
+- Criacao do arquivo local de variaveis do Terraform com perfil AWS, chave SSH, certificado ACM, IP do operador e DNS manual.
+- Execucao de `terraform validate` com sucesso.
+- Execucao de `terraform plan` com sucesso.
+- Resultado do plan: `38 to add, 0 to change, 0 to destroy`.
+- Discussao sobre risco de AMI dinamica causar substituicao inesperada de EC2.
+- Criacao da variavel `ubuntu_ami_id` para fixar a AMI usada pelos nodes.
+- Fixacao da AMI atual no `terraform.tfvars`.
+- Atualizacao da documentacao sobre risco de AMI e substituicao de instancias.
+- Discussao sobre os outputs do Terraform apos apply manual.
+- Identificacao dos outputs importantes para DNS: `alb_dns_name` e `alb_zone_id`.
+- Alteracao do prefixo dos recursos AWS para o nome definido para o cluster.
+- Validacao final do Terraform apos as alteracoes.
+- Execucao manual do primeiro `terraform apply` pelo usuario.
+- Captura dos outputs da infraestrutura criada e confirmacao do ALB ativo.
+- Confirmacao de que os Elastic IPs visiveis eram enderecos gerenciados pelo ALB, nao EIPs declarados no Terraform.
+- Criacao de `docs/02_post_apply/dns-arremate.md` com os dados necessarios para configurar DNS.
+- Criacao de diagrama textual do fluxo Route 53 -> ALB -> target group -> Traefik -> Swarm.
+- Configuracao manual dos registros Alias do dominio raiz e wildcard no Route 53.
+- Confirmacao de que o destino `dualstack.<alb-dns-name>` e correto no seletor Alias do Route 53.
+- Validacao com `dig`: dominio raiz, wildcard e ALB resolveram para os mesmos IPs.
+- Validacao HTTPS: ALB respondeu `502`, esperado antes de Traefik/workloads estarem instalados.
+- Identificacao de que a chave usada inicialmente pertencia a outro cluster.
+- Criacao de uma chave SSH dedicada para este ambiente.
+- Atualizacao do `terraform.tfvars` para usar a chave publica dedicada na proxima criacao.
+- Execucao manual de `terraform destroy` pelo usuario para recriar as EC2 com a chave correta.
+- Reorganizacao da documentacao Terraform para `docs/terraform/`.
+- Criacao da pasta `docs/ansible/`.
+- Criacao do plano Ansible para inventario, Docker, EFS, formacao do Swarm, Traefik/ALB e validacoes.
+- Identificacao do requisito de health check dedicado para Traefik no target group do ALB.
+- Alteracao do Terraform para health check `HTTP /ping`.
+- Atualizacao do diagrama do fluxo ALB/Traefik para refletir `/ping`.
+- Execucao de `terraform validate` e `terraform plan` apos o ajuste: `38 to add, 0 to change, 0 to destroy`.
+- Execucao manual da nova subida Terraform pelo usuario com a chave dedicada.
+- Confirmacao do novo DNS name do ALB recriado.
+- Confirmacao de que dominio raiz e wildcard ja resolvem para o novo ALB.
+- Atualizacao das notas pos-apply com os novos identificadores de ALB e nodes.
+- Definicao do modelo em tres fases: `terraform`, `ansible` e futuramente `stacks`.
+- Implementacao do projeto executavel na pasta raiz `ansible/`.
+- Criacao do inventario dinamico Ansible baseado diretamente nos outputs Terraform.
+- Implementacao dos roles de configuracao base, Docker, cliente EFS e Traefik.
+- Implementacao dos playbooks de formacao do Swarm, deploy Traefik, validacao e demo opcional.
+- Definicao do Traefik como stack Swarm global nos tres managers, com endpoint `/ping`.
+- Decisao de montar EFS por padrao nos cinco nodes via NFS e persistir em `/etc/fstab`.
+- Instalacao local de `ansible-core 2.19.10` e `ansible.posix 2.2.0` em ambiente isolado do projeto.
+- Validacao sintatica dos playbooks Ansible com sucesso.
+- Registro das fingerprints SSH das novas EC2.
+- Validacao `ansible all -m ping` com sucesso nos cinco nodes.
+- Reorganizacao da documentacao Ansible em `docs/ansible/01_plan/`.
+- Criacao da documentacao de pre-requisitos em `docs/ansible/00_requisites/`.
+- Execucao do Ansible concluida pelo usuario.
+- Adicao de comandos Terraform uteis no `README.md` raiz, incluindo consulta de IP publico do manager e conexao SSH.
+- Organizacao dos projetos executaveis em `infrastructure/terraform` e `infrastructure/ansible`.
+- Nenhum `terraform apply` foi executado automaticamente durante a sessao.

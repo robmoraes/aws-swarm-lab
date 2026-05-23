@@ -1,0 +1,7 @@
+---
+- name: Deploy Traefik ingress stack
+  hosts: managers[0]
+  become: true
+  gather_facts: false
+  roles:
+    - traefik

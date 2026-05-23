@@ -1,0 +1,24 @@
+---
+- name: Install NFS client for EFS workloads
+  ansible.builtin.apt:
+    name: nfs-common
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create EFS base mount directory
+  ansible.builtin.file:
+    path: "{{ efs_mount_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Mount EFS when host-level mounting is enabled
+  ansible.posix.mount:
+    path: "{{ efs_mount_path }}"
+    src: "{{ efs_dns_name }}:/"
+    fstype: nfs4
+    opts: "{{ efs_mount_options }}"
+    state: mounted
+  when: efs_mount_enabled | bool

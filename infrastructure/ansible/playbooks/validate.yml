@@ -1,0 +1,58 @@
+---
+- name: Validate Docker service on every node
+  hosts: swarm
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Verify Docker is active
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-active
+          - docker
+      register: docker_service_state
+      changed_when: false
+      failed_when: docker_service_state.stdout != "active"
+
+    - name: Read local Swarm state
+      ansible.builtin.command:
+        argv:
+          - docker
+          - info
+          - --format
+          - "{% raw %}{{.Swarm.LocalNodeState}}{% endraw %}"
+      register: swarm_state
+      changed_when: false
+      failed_when: swarm_state.stdout != "active"
+
+- name: Validate Swarm nodes and Traefik stack from leader
+  hosts: managers[0]
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Show Swarm node membership
+      ansible.builtin.command:
+        argv:
+          - docker
+          - node
+          - ls
+      register: docker_node_ls
+      changed_when: false
+
+    - name: Show Traefik service status
+      ansible.builtin.command:
+        argv:
+          - docker
+          - stack
+          - services
+          - "{{ traefik_stack_name }}"
+      register: traefik_services
+      changed_when: false
+
+    - name: Print Swarm node membership
+      ansible.builtin.debug:
+        var: docker_node_ls.stdout_lines
+
+    - name: Print Traefik service status
+      ansible.builtin.debug:
+        var: traefik_services.stdout_lines

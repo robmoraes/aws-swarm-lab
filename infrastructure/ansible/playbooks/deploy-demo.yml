@@ -1,0 +1,38 @@
+---
+- name: Deploy an optional hello service behind Traefik
+  hosts: managers[0]
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Stop unless explicit demo deployment is enabled
+      ansible.builtin.assert:
+        that:
+          - demo_enabled | bool
+        fail_msg: "Set demo_enabled=true with -e to deploy the hello validation service."
+
+    - name: Ensure stack configuration directory exists
+      ansible.builtin.file:
+        path: "{{ traefik_stack_directory }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Render hello stack definition
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/hello-stack.yml.j2"
+        dest: "{{ traefik_stack_directory }}/hello.yml"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Deploy hello stack
+      ansible.builtin.command:
+        argv:
+          - docker
+          - stack
+          - deploy
+          - --compose-file
+          - "{{ traefik_stack_directory }}/hello.yml"
+          - "{{ demo_stack_name }}"
+      changed_when: true

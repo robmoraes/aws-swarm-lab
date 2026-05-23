@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  traefik:
+    image: "{{ traefik_image }}"
+    command:
+      - "--entryPoints.web.address=:80"
+      - "--ping=true"
+      - "--ping.entryPoint=web"
+      - "--providers.swarm=true"
+      - "--providers.swarm.endpoint=unix:///var/run/docker.sock"
+      - "--providers.swarm.exposedByDefault=false"
+      - "--providers.swarm.network={{ traefik_network_name }}"
+      - "--api.dashboard=false"
+      - "--log.level=INFO"
+    ports:
+      - target: 80
+        published: 80
+        protocol: tcp
+        mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - traefik-public
+    deploy:
+      mode: global
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+
+networks:
+  traefik-public:
+    name: "{{ traefik_network_name }}"
+    external: true
