@@ -38,11 +38,52 @@ Uso esperado:
 
 Nao usar no inicio.
 
-Motivo:
+Decisao para o laboratorio atual:
 
 - NAT Gateway adiciona custo fixo.
 - O objetivo do projeto e usar o minimo de recursos gerenciados.
 - Subnets publicas com Security Groups restritos atendem ao laboratorio inicial.
+- Os nodes recebem IP publico dinamico somente para saida para a internet e
+  acesso administrativo controlado; o ALB continua sendo a entrada dos
+  workloads.
+
+Esta e uma decisao de contencao de custo, nao a topologia recomendada para um
+cluster com nodes sem IP publico.
+
+### Topologia com nodes privados
+
+Em uma estrutura mais protegida, os nodes ficariam em subnets privadas, sem
+IP publico e sem rota direta para o Internet Gateway. Ainda assim, esses hosts
+normalmente precisam iniciar conexoes de saida para atualizar pacotes, obter
+imagens de containers ou acessar servicos externos.
+
+Nesse desenho, a funcao do NAT Gateway e permitir conexoes iniciadas pelos
+nodes privados para a internet, sem tornar os nodes destinos diretamente
+enderecaveis a partir dela. O NAT nao substitui Security Groups, ALB, SSM,
+VPN ou demais controles de acesso.
+
+Para manter isolamento entre falhas de zona, a arquitetura de referencia e:
+
+- Uma subnet publica e uma subnet privada em cada Availability Zone usada
+  pelos nodes.
+- Um NAT Gateway na subnet publica de cada AZ.
+- A rota padrao da subnet privada de cada AZ apontando para o NAT Gateway da
+  mesma AZ.
+- Nodes sem IP publico, recebendo trafego de aplicacao apenas pelo caminho
+  controlado do ALB e trafego administrativo por SSM ou VPN.
+
+Um unico NAT Gateway compartilhado entre AZs reduziria o numero de gateways,
+mas criaria dependencia de uma zona para a saida dos nodes das demais zonas e
+poderia adicionar trafego entre AZs. Por isso, em um cluster privado que
+priorize disponibilidade, o NAT deve ser distribuido por AZ.
+
+### Criterio de evolucao
+
+A adocao de subnets privadas e NAT Gateway por AZ deve ser reavaliada quando
+o ambiente deixar de ser laboratorio, quando nodes nao puderem possuir IP
+publico ou quando os requisitos de isolamento e disponibilidade justificarem
+o custo adicional. Alternativamente, VPC endpoints podem reduzir parte da
+necessidade de saida via NAT para servicos AWS suportados.
 
 ## Security Groups
 
