@@ -3,8 +3,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+ENV_FILE="${ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" && -z "${SSH_KEY:-}" ]]; then
+  # shellcheck disable=SC1090
+  source "${ENV_FILE}"
+fi
 TERRAFORM_DIR="${TERRAFORM_DIR:-${REPO_ROOT}/infrastructure/terraform}"
-SSH_KEY="${SSH_KEY:-${HOME}/.ssh/carlos-swarm}"
+SSH_KEY="${SSH_KEY:-${HOME}/.ssh/swarm-lab}"
 SSH_USER="${SSH_USER:-ubuntu}"
 STACK_NAME="${STACK_NAME:-homepage}"
 

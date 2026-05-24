@@ -2,6 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+ENV_FILE="${ENV_FILE:-${REPO_ROOT}/.env}"
+if [[ -f "${ENV_FILE}" && -z "${SSH_KEY:-}" ]]; then
+  # shellcheck disable=SC1090
+  source "${ENV_FILE}"
+fi
+SSH_KEY="${SSH_KEY:-${HOME}/.ssh/swarm-lab}"
 TERRAFORM_DIR="$(cd "${SCRIPT_DIR}/../../terraform" && pwd)"
 
 if [[ "${1:-}" == "--host" ]]; then
@@ -14,7 +21,7 @@ outputs="$(terraform -chdir="${TERRAFORM_DIR}" output -json 2>/dev/null)" || {
   exit 1
 }
 
-jq -e '
+jq -e --arg ssh_key "${SSH_KEY}" '
   (.nodes.value // error("Terraform output nodes is missing")) as $nodes |
   {
     "_meta": {
@@ -34,7 +41,8 @@ jq -e '
         "efs_id": (.efs_id.value // ""),
         "efs_dns_name": (.efs_dns_name.value // ""),
         "alb_dns_name": (.alb_dns_name.value // ""),
-        "aws_region": (.region.value // "us-east-1")
+        "aws_region": (.region.value // "us-east-1"),
+        "ansible_ssh_private_key_file": $ssh_key
       }
     },
     "managers": {

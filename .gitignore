@@ -26,6 +26,7 @@ ansible.log
 .env
 .env.*
 !.env.example
+!.env-example
 *.pem
 *.key
 *.pub

@@ -31,7 +31,7 @@ habilita SNI para que a requisicao HTTPS ao endpoint Lambda seja aceita.
 - Terraform aplicado manualmente e outputs disponiveis em `infrastructure/terraform`.
 - Ansible executado com Traefik ativo na rede overlay externa `traefik-public`.
 - Alias DNS do dominio principal apontando para o ALB.
-- Chave SSH local `~/.ssh/carlos-swarm` com acesso ao primeiro manager.
+- Arquivo `.env` na raiz com `SSH_KEY` apontando para a chave privada com acesso ao primeiro manager.
 
 ## Deploy
 
@@ -49,7 +49,7 @@ envia a definicao para `/opt/carlos-swarm/stacks/homepage` antes do deploy.
 Para substituir configuracoes locais sem editar os scripts:
 
 ```bash
-MANAGER_HOST=<manager-public-ip> SSH_KEY=~/.ssh/carlos-swarm ./stacks/homepage/deploy.sh
+MANAGER_HOST=<manager-public-ip> SSH_KEY=~/.ssh/swarm-lab ./stacks/homepage/deploy.sh
 ```
 
 ## Atualizacao do Nginx

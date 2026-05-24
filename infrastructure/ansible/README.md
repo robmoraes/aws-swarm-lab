@@ -17,11 +17,18 @@ Terraform.
 ## Pre-requisitos
 
 - Executar manualmente o Terraform antes do Ansible.
-- As novas EC2 devem usar a chave dedicada `~/.ssh/carlos-swarm`.
+- O arquivo `../../.env` deve definir `SSH_KEY` com a chave privada das novas EC2.
 - Manter o IP atual do operador liberado no Security Group do Terraform.
 - Ter `terraform`, `jq`, `python3-venv` e acesso SSH local.
 
 ## Instalar Ansible localmente
+
+A partir da raiz, crie a configuracao local se ela ainda nao existir:
+
+```bash
+cp .env-example .env
+# Edite .env e informe SSH_KEY.
+```
 
 ```bash
 cd infrastructure/ansible
@@ -38,7 +45,8 @@ igual.
 
 ## Inventario
 
-O inventario e dinamico e consome os outputs existentes em `../terraform`:
+O inventario e dinamico, consome os outputs existentes em `../terraform` e
+carrega `SSH_KEY` do arquivo `../../.env`:
 
 ```bash
 cd infrastructure/ansible

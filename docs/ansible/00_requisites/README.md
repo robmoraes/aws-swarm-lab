@@ -74,15 +74,17 @@ instalado no escopo do usuario para criar `infrastructure/ansible/.venv`.
 
 ## Acesso SSH
 
-As EC2 devem ser criadas usando uma key pair baseada em chave dedicada:
+As EC2 devem ser criadas usando uma key pair baseada em chave dedicada. A
+chave privada permanece somente na maquina local e seu caminho e configurado
+em `.env` na raiz:
 
-```text
-Privada local: ~/.ssh/swarm-lab
-Publica local: ~/.ssh/swarm-lab.pub
-Key pair AWS: swarm-lab-admin
-Usuario SSH: ubuntu
+```bash
+cp .env-example .env
+# Edite .env conforme o arquivo local, por exemplo:
+SSH_KEY="${HOME}/.ssh/swarm-lab"
 ```
 
+Configure em `terraform.tfvars` o key pair ou a chave publica correspondente.
 Nao reutilize uma chave privada destinada a outro ambiente.
 
 Como as instancias podem ser recriadas, suas fingerprints SSH mudam. Antes de
