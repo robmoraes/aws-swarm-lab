@@ -176,62 +176,115 @@ O plano detalhado de execucao do Terraform esta em [`docs/terraform/01_plan`](do
 O plano de configuracao dos hosts e do Swarm com Ansible esta em [`docs/ansible/01_plan`](docs/ansible/01_plan).
 A primeira aplicacao publicada pelo Swarm esta em [`stacks/homepage`](stacks/homepage).
 
-## Comandos Terraform Uteis
+## Operacao do Ambiente
 
-Os comandos abaixo podem ser executados a partir da raiz do repositorio.
+Este fluxo cria a infraestrutura AWS com Terraform e configura Docker Swarm,
+EFS e Traefik com Ansible. Execute os comandos a partir da raiz do repositorio,
+exceto onde houver `cd` explicito.
 
-Ver todos os outputs atuais:
+### Pre-requisitos
+
+- Perfil AWS local configurado com o mesmo nome informado em `aws_profile`.
+- `terraform`, `jq`, `python3-venv`, `ssh` e acesso a internet instalados.
+- Chave privada informada em `SSH_KEY` no arquivo local `.env`, correspondente ao key pair configurado no Terraform.
+- Certificado ACM emitido para o dominio, ou `certificate_arn` configurado manualmente.
+- Arquivo de state local preservado enquanto existirem recursos AWS criados por este projeto.
+
+Na primeira execucao, prepare as variaveis Terraform e o ambiente Ansible:
 
 ```bash
+cp .env-example .env
+# Edite .env e informe o caminho local da chave privada SSH.
+
+cp infrastructure/terraform/terraform.tfvars.example infrastructure/terraform/terraform.tfvars
+# Edite terraform.tfvars: perfil AWS, IP do operador, key pair/chave publica, dominio/certificado e DNS.
+
+cd infrastructure/ansible
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml -p .collections
+cd ../..
+```
+
+`.env`, `terraform.tfvars`, o state e o ambiente virtual sao locais e nao
+devem ser commitados. O arquivo `.env-example` documenta somente nomes e
+valores ilustrativos para quem clonar o repositorio.
+
+### Subir a infraestrutura
+
+1. Inicialize e revise o plano Terraform:
+
+```bash
+terraform -chdir=infrastructure/terraform init
+terraform -chdir=infrastructure/terraform fmt -check
+terraform -chdir=infrastructure/terraform validate
+terraform -chdir=infrastructure/terraform plan
+```
+
+2. Depois de revisar o plano, crie manualmente os recursos AWS:
+
+```bash
+terraform -chdir=infrastructure/terraform apply
 terraform -chdir=infrastructure/terraform output
 ```
 
-Descobrir o IP publico do primeiro manager:
-
-```bash
-terraform -chdir=infrastructure/terraform output -json first_manager | jq -r '.public_ip'
-```
-
-Conectar no primeiro manager com a chave dedicada:
-
-```bash
-ssh -i ~/.ssh/carlos-swarm ubuntu@$(terraform -chdir=infrastructure/terraform output -json first_manager | jq -r '.public_ip')
-```
-
-Listar IPs publicos, IPs privados e papeis de todos os nodes:
-
-```bash
-terraform -chdir=infrastructure/terraform output -json nodes | jq
-```
-
-Obter o destino atual para configurar ou atualizar os aliases DNS:
+3. Se o DNS nao for gerenciado pelo Terraform, use `alb_dns_name` e
+   `alb_zone_id` para apontar os aliases ao ALB antes de validar URLs publicas:
 
 ```bash
 terraform -chdir=infrastructure/terraform output -raw alb_dns_name
 terraform -chdir=infrastructure/terraform output -raw alb_zone_id
 ```
 
-Obter os dados do EFS:
+4. Registre as fingerprints SSH das novas instancias e configure o cluster com Ansible:
 
 ```bash
-terraform -chdir=infrastructure/terraform output -raw efs_id
-terraform -chdir=infrastructure/terraform output -raw efs_dns_name
+cd infrastructure/ansible
+. .venv/bin/activate
+for host in $(./inventory/terraform_inventory.sh --list | jq -r '._meta.hostvars[].ansible_host'); do
+  ssh-keygen -R "$host" -f ~/.ssh/known_hosts >/dev/null 2>&1 || true
+  ssh-keyscan -H "$host" >> ~/.ssh/known_hosts
+done
+chmod 600 ~/.ssh/known_hosts
+ansible-inventory --graph
+ansible all -m ping
+ansible-playbook playbooks/site.yml
+ansible-playbook playbooks/validate.yml
+cd ../..
 ```
 
-Validar mudancas Terraform sem aplicar:
+5. Para publicar a homepage depois de Traefik e DNS estarem ativos:
 
 ```bash
-terraform -chdir=infrastructure/terraform validate
-terraform -chdir=infrastructure/terraform plan
+./stacks/homepage/deploy.sh
+./stacks/homepage/status.sh
+./stacks/homepage/verify.sh
 ```
 
-Gerar saida JSON para automacao ou inspecao:
+### Derrubar a infraestrutura
+
+Antes do destroy, confirme dados que precisam ser preservados no EFS, remova
+workloads publicados e confira referencias DNS ao ALB. O RDS e externo ao
+ciclo de vida deste projeto; quando configurado, o Terraform remove apenas a
+regra de acesso criada para o cluster.
 
 ```bash
-terraform -chdir=infrastructure/terraform output -json
+# Execute somente se a homepage tiver sido publicada.
+./stacks/homepage/remove.sh
+
+terraform -chdir=infrastructure/terraform plan -destroy
+terraform -chdir=infrastructure/terraform destroy
 ```
 
-`terraform apply` e `terraform destroy` sao operacoes exclusivamente manuais.
+O Ansible nao derruba recursos AWS. Apos o `destroy`, valide na conta AWS se
+nao restaram ALB, EFS, volumes EBS, Security Groups, snapshots ou recursos DNS
+cobraveis que devam ser removidos manualmente.
+
+### Consulta e diagnostico
+
+Comandos para outputs, acesso SSH, EFS e inspecao do ALB estao em
+[`docs/terraform/util/commands.md`](docs/terraform/util/commands.md).
 
 ## Cuidados de Custo
 

@@ -2,14 +2,14 @@
 
 ## Tags obrigatórias para recursos AWS
 
-| Tag           | Exemplo                        | Objetivo            | Default Value                |
-| ------------- | ------------------------------ | ------------------- | ---------------------------- |
-| `Project`     | `portfolio` / `dslab`          | projeto lógico      |                              |
-| `Environment` | `prod` / `lab` / `dev`         | ambiente            |                              |
-| `Owner`       | `example-owner`                | ownership           | example-owner                |
-| `ManagedBy`   | `manual` / `terraform`         | governança          |                              |
-| `Purpose`     | `portfolio-site`               | função              |                              |
-| `Domain`      | `example.com`                  | dominio relacionado | example.com                  |
+| Tag           | Exemplo                | Objetivo            | Default Value                |
+| ------------- | ---------------------- | ------------------- | ---------------------------- |
+| `Project`     | `portfolio` / `dslab`  | projeto lógico      |                              |
+| `Environment` | `prod` / `lab` / `dev` | ambiente            |                              |
+| `Owner`       | `example-owner`        | ownership           | CarlosMoraes                 |
+| `ManagedBy`   | `manual` / `terraform` | governança          |                              |
+| `Purpose`     | `portfolio-site`       | função              |                              |
+| `Domain`      | `example.com`          | dominio relacionado | carlosmoraesrodrigues.dev.br |
 
 ## 1. Route 53: Hosting Zone
 
